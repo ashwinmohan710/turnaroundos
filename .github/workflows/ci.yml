@@ -31,6 +31,7 @@ jobs:
       - run: docker compose up -d --build --wait
       - run: TEST_KAFKA=localhost:9092 pytest -q tests/test_kafka.py
       - run: curl --fail --retry 5 -X POST http://localhost:8000/api/replay
+      - run: curl --fail "http://localhost:8000/api/history?at=20"
       - if: failure()
         run: docker compose logs --tail 100
 

@@ -7,7 +7,10 @@ from turnaround.model import TASKS, Event, Flight
 ROUTES = ["DFW-DEN", "DFW-ORD", "DFW-SEA", "DFW-ATL", "DFW-BOS", "DFW-PHX", "DFW-LAS", "DFW-MCO"]
 
 
-def make_flights(count: int = 12, seed: int = 7, spacing: float = 9) -> list[Flight]:
+STANDS = 8
+
+
+def make_flights(count: int = 40, seed: int = 7, spacing: float = 9) -> list[Flight]:
     rng = random.Random(seed)
     flights = []
     for i in range(count):
@@ -16,7 +19,7 @@ def make_flights(count: int = 12, seed: int = 7, spacing: float = 9) -> list[Fli
             Flight(
                 f"TO{214 + i * 13}",
                 rng.choice(ROUTES),
-                f"{rng.choice('ABC')}{rng.randint(2, 39)}",
+                f"A{i % STANDS + 1}",  # stands rotate, so each is free again in time
                 arrival,
                 arrival + rng.randint(48, 56),
             )

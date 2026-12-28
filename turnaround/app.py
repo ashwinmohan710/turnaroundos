@@ -44,13 +44,18 @@ class Simulation:
             async for event in self.bus.poll():
                 self.board.apply(event)
 
-    async def run(self) -> None:
-        while True:
-            try:
-                await self.step()
-            except Exception:
-                log.exception("Processing failed")
-            await asyncio.sleep(0.25)
+    @property
+    def day_over(self) -> bool:
+        return self.now > max(f.departure for f in self.board.flights.values()) + 30
+
+    async def as_of(self, minute: float) -> tuple[Board, int]:
+        """Rebuild the board from the log, using only what had happened by that minute."""
+        past = Board(list(self.board.flights.values()))
+        async with self.lock:
+            async for event in self.bus.replay():
+                if event.at <= minute:
+                    past.apply(event)
+        return past, past.stats.processed
 
     def disrupt(self, event: Event) -> None:
         """A delay pushes back the task and everything the crews report after it."""
@@ -68,16 +73,33 @@ class Simulation:
         self.pending = sorted(moved, key=lambda pair: pair[0])
 
 
-@asynccontextmanager
-async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+async def start_day() -> Simulation:
     sim = Simulation()
     await sim.bus.start()
     await sim.step()
-    app.state.sim = sim
-    task = asyncio.create_task(sim.run())
+    return sim
+
+
+async def run(app: FastAPI) -> None:
+    """Process events continuously and begin a new day when the last flight has left."""
+    while True:
+        try:
+            if app.state.sim.day_over:
+                finished, app.state.sim = app.state.sim, await start_day()
+                await finished.bus.stop()
+            await app.state.sim.step()
+        except Exception:
+            log.exception("Processing failed")
+        await asyncio.sleep(0.25)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    app.state.sim = await start_day()
+    task = asyncio.create_task(run(app))
     yield
     task.cancel()
-    await sim.bus.stop()
+    await app.state.sim.bus.stop()
 
 
 app = FastAPI(title="TurnaroundOS", version="1.0.0", lifespan=lifespan)
@@ -91,6 +113,20 @@ def flight_or_404(number: str) -> None:
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+@app.get("/api/history")
+async def history(at: float) -> dict:
+    sim = app.state.sim
+    now = sim.now
+    minute = min(max(at, 0.0), now)
+    past, applied = await sim.as_of(minute)
+    return {
+        "at": round(minute, 1),
+        "now": round(now, 1),
+        "events_applied": applied,
+        "flights": [past.view(n, minute) for n in past.flights],
+    }
 
 
 @app.get("/api/board")

@@ -20,6 +20,8 @@ export interface BoardData {
   flights: Flight[];
 }
 
+export interface History { at: number; now: number; events_applied: number; flights: Flight[] }
+
 export const TASK_NAMES: Record<string, string> = {
   deboarding: "Deboarding",
   unload_bags: "Unload bags",

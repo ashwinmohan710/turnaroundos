@@ -3,10 +3,12 @@
 Tracks aircraft turnarounds from live ground-crew events, predicts departure times from the task
 dependency graph and compares recovery actions when a flight starts to slip.
 
-![A delayed turnaround with its critical path](docs/board.png)
+![Gate map with a delayed turnaround and its critical path](docs/apron.png)
 
 ## How it works
 
+- A top-down gate map shows each ground vehicle moving to its aircraft as tasks start and finish
+- A time slider rewinds the day by replaying the event log up to that minute
 - Crew events are published to Kafka, keyed by flight
 - State depends only on the set of events, so duplicates, late arrivals and replays converge
 - A forward pass over the task graph gives the predicted departure and the critical path

@@ -1,6 +1,6 @@
 import { TASK_NAMES, time, type Flight } from "./types";
 
-export default function Gantt({ flight, now, onDelay }: { flight: Flight; now: number; onDelay: (task: string) => void }) {
+export default function Gantt({ flight, now, locked, onDelay }: { flight: Flight; now: number; locked: boolean; onDelay: (task: string) => void }) {
   const from = flight.arrival;
   const to = Math.max(flight.predicted, flight.departure, ...Object.values(flight.tasks).map((t) => t.end)) + 4;
   const at = (minute: number) => `${(Math.min(Math.max(minute - from, 0), to - from) / (to - from)) * 100}%`;
@@ -17,7 +17,7 @@ export default function Gantt({ flight, now, onDelay }: { flight: Flight; now: n
             <i className="std" style={{ left: at(flight.departure) }} />
             {now > from && now < to && <i className="now" style={{ left: at(now) }} />}
           </div>
-          <button disabled={task.status === "done"} onClick={() => onDelay(name)} aria-label={`Delay ${TASK_NAMES[name]} by 10 minutes`}>
+          <button disabled={locked || task.status === "done"} onClick={() => onDelay(name)} aria-label={`Delay ${TASK_NAMES[name]} by 10 minutes`}>
             {task.delay ? `+${task.delay}m` : "Delay"}
           </button>
         </div>
