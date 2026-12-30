@@ -53,5 +53,8 @@ TEST_KAFKA=localhost:9092 pytest tests/test_kafka.py
 replayed event logs and scoped IAM roles. The app and a Kafka broker run on the instance with
 `deploy/compose.aws.yml`.
 
-Each push to `main` runs the `Deploy` workflow: tests, image build, push to ECR and a rollout
-through Systems Manager. GitHub signs in with OIDC, so no AWS keys are stored.
+The project is not currently hosted. It was deployed to AWS with this Terraform, then torn down to
+save credits.
+
+The `Deploy` workflow (tests, image build, push to ECR and a rollout through Systems Manager, with
+GitHub signing in through OIDC) is included but disabled, so pushes to `main` do not deploy.
