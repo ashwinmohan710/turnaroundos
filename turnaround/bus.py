@@ -41,7 +41,8 @@ class KafkaBus:
     def __init__(self, servers: str, topic: str = TOPIC) -> None:
         self.servers = servers
         # A fresh topic per process keeps the log in step with the simulation clock.
-        self.topic = f"{topic}-{uuid.uuid4().hex[:8]}" if topic == TOPIC else topic
+        self.temporary = topic == TOPIC
+        self.topic = f"{topic}-{uuid.uuid4().hex[:8]}" if self.temporary else topic
         self.published = 0
         self.consumed = 0
 
@@ -66,6 +67,19 @@ class KafkaBus:
     async def stop(self) -> None:
         await self.consumer.stop()
         await self.producer.stop()
+        if self.temporary:
+            await self.delete_topic()
+
+    async def delete_topic(self) -> None:
+        """Each simulated day has its own topic. Remove it so a long-running broker stays small."""
+        from aiokafka.admin import AIOKafkaAdminClient
+
+        admin = AIOKafkaAdminClient(bootstrap_servers=self.servers)
+        await admin.start()
+        try:
+            await admin.delete_topics([self.topic])
+        finally:
+            await admin.close()
 
     async def publish(self, event: Event) -> None:
         payload = json.dumps(event.to_dict()).encode()

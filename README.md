@@ -49,5 +49,9 @@ TEST_KAFKA=localhost:9092 pytest tests/test_kafka.py
 
 ## AWS
 
-`infra/terraform` describes a single-host deployment with the event log archived to S3. It has been
-validated but not yet deployed.
+`infra/terraform` provisions one EC2 instance behind CloudFront, an ECR repository, an S3 bucket for
+replayed event logs and scoped IAM roles. The app and a Kafka broker run on the instance with
+`deploy/compose.aws.yml`.
+
+Each push to `main` runs the `Deploy` workflow: tests, image build, push to ECR and a rollout
+through Systems Manager. GitHub signs in with OIDC, so no AWS keys are stored.
